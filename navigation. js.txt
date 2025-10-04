@@ -1,0 +1,103 @@
+export class Navigation {
+    constructor(authManager) {
+        this.authManager = authManager;
+        this.currentTab = 'dashboard';
+    }
+
+    initialize() {
+        this.setupTabNavigation();
+        this.setupRoleBasedNavigation();
+        this.updateNavigationDisplay();
+    }
+
+    setupTabNavigation() {
+        document.addEventListener('click', (e) => {
+            const tabLink = e.target.closest('.nav-tab');
+            if (tabLink) {
+                e.preventDefault();
+                this.switchToTab(tabLink.dataset.tab);
+            }
+        });
+    }
+
+    switchToTab(tabName) {
+        // Update active tab in navigation
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        
+        const activeTab = document.querySelector(`[data-tab="${tabName}"]`);
+        if (activeTab) {
+            activeTab.classList.add('active');
+        }
+
+        // Show corresponding content
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        
+        const tabContent = document.getElementById(`${tabName}-tab`);
+        if (tabContent) {
+            tabContent.classList.add('active');
+        }
+
+        this.currentTab = tabName;
+
+        // Dispatch event for other modules to handle tab changes
+        document.dispatchEvent(new CustomEvent('tabChanged', {
+            detail: { tab: tabName }
+        }));
+    }
+
+    setupRoleBasedNavigation() {
+        const user = this.authManager.getCurrentUser();
+        if (!user) return;
+
+        // Hide all role-specific elements first
+        document.querySelectorAll('.admin-only, .organizer-only, .student-only').forEach(el => {
+            el.style.display = 'none';
+        });
+
+        // Show elements based on role
+        const roleClass = `${user.role}-only`;
+        document.querySelectorAll(`.${roleClass}`).forEach(el => {
+            el.style.display = 'block';
+        });
+
+        // Update user display
+        const userRoleDisplay = document.querySelector('.user-role-display');
+        if (userRoleDisplay) {
+            userRoleDisplay.textContent = `${user.name} (${user.role})`;
+        }
+    }
+
+    updateNavigationDisplay() {
+        const navbar = document.getElementById('navbar');
+        const authPage = document.getElementById('auth-page');
+        const mainContent = document.getElementById('main-content');
+
+        if (this.authManager.isLoggedIn()) {
+            navbar.classList.remove('hidden');
+            authPage.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+        } else {
+            navbar.classList.add('hidden');
+            authPage.classList.remove('hidden');
+            mainContent.classList.add('hidden');
+        }
+    }
+
+    getCurrentTab() {
+        return this.currentTab;
+    }
+
+    showAuthPage() {
+        this.switchToTab('login');
+        this.updateNavigationDisplay();
+    }
+
+    showDashboard() {
+        this.switchToTab('dashboard');
+        this.updateNavigationDisplay();
+    }
+}

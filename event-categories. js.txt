@@ -1,0 +1,54 @@
+import { EVENT_CATEGORIES, CATEGORY_CONFIG } from '../core/constants.js';
+
+export class EventCategories {
+    static getAllCategories() {
+        return Object.values(EVENT_CATEGORIES);
+    }
+
+    static getCategoryInfo(category) {
+        return CATEGORY_CONFIG[category] || CATEGORY_CONFIG[EVENT_CATEGORIES.TECHNICAL];
+    }
+
+    static getCategoryOptions() {
+        return Object.entries(CATEGORY_CONFIG).map(([value, config]) => ({
+            value,
+            label: config.name,
+            icon: config.icon
+        }));
+    }
+
+    static renderCategorySelect(selectElementId, selectedCategory = '') {
+        const selectElement = document.getElementById(selectElementId);
+        if (!selectElement) return;
+
+        const options = this.getCategoryOptions();
+        
+        selectElement.innerHTML = options.map(option => `
+            <option value="${option.value}" ${selectedCategory === option.value ? 'selected' : ''}>
+                ${option.label}
+            </option>
+        `).join('');
+    }
+
+    static getCategoryStats(events) {
+        const stats = {};
+        
+        this.getAllCategories().forEach(category => {
+            stats[category] = {
+                count: 0,
+                participants: 0,
+                capacity: 0
+            };
+        });
+
+        events.forEach(event => {
+            if (stats[event.category]) {
+                stats[event.category].count++;
+                stats[event.category].participants += event.registered;
+                stats[event.category].capacity += event.capacity;
+            }
+        });
+
+        return stats;
+    }
+}
